@@ -31,15 +31,9 @@ jobs:
           java-version: "17"
 
       # 4. Setup Android SDK
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
         with:
-          cmdline-tools-version: "latest"
-          accept-android-sdk-licenses: true
-          packages: |
-            platform-tools
-            platforms;android-37
-            build-tools;37.0.1
+        packages: "platform-tools platforms;android-37.0 build-tools;37.0.1"
 
       # 5. Install dependencies
       - name: Install dependencies

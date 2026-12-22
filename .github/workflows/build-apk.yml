@@ -45,8 +45,8 @@ jobs:
         run: npm ci
 
       # 6. Build aplikasi web
-      - name: Build web application
-        run: npm run build
+      # - name: Build web application
+      #   run: npm run build
 
       # 7. Sync Capacitor Android
       - name: Sync Capacitor

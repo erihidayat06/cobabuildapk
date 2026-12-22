@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Catatan Offline</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #22c55e;
+        --danger: #ef4444;
+        --border: #334155;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 20px 16px 48px;
+      }
+
+      .app {
+        max-width: 640px;
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        font-size: 1.25rem;
+        margin: 0;
+      }
+
+      .badge {
+        font-size: 0.75rem;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(34, 197, 94, 0.15);
+        color: #86efac;
+        border: 1px solid rgba(34, 197, 94, 0.35);
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px;
+        margin-bottom: 14px;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        background: #0f172a;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 11px 12px;
+        font-size: 1rem;
+        margin-bottom: 10px;
+      }
+
+      textarea {
+        min-height: 96px;
+        resize: vertical;
+      }
+
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      button {
+        border: 0;
+        border-radius: 10px;
+        padding: 11px 14px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn-save {
+        flex: 1;
+        background: var(--accent);
+        color: #052e16;
+      }
+
+      .btn-clear {
+        background: #334155;
+        color: var(--text);
+      }
+
+      .list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .item {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+      }
+
+      .item-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: 8px;
+      }
+
+      .item-title {
+        font-weight: 700;
+        margin: 0 0 4px;
+      }
+
+      .item-body {
+        margin: 0;
+        color: var(--muted);
+        white-space: pre-wrap;
+        font-size: 0.92rem;
+      }
+
+      .btn-del {
+        background: rgba(239, 68, 68, 0.16);
+        color: #fca5a5;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+      }
+
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 24px 12px;
+        font-size: 0.92rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header>
+        <h1>Catatan Offline</h1>
+        <span class="badge" id="status">Offline Ready</span>
+      </header>
+
+      <section class="card">
+        <input
+          id="title"
+          type="text"
+          placeholder="Judul catatan..."
+          maxlength="80"
+        />
+        <textarea
+          id="body"
+          placeholder="Tulis isi catatan di sini..."
+        ></textarea>
+        <div class="row">
+          <button class="btn-save" id="saveBtn" type="button">Simpan</button>
+          <button class="btn-clear" id="resetBtn" type="button">Reset</button>
+        </div>
+      </section>
+
+      <section class="list" id="list"></section>
+    </main>
+
+    <script>
+      const STORAGE_KEY = "cap_offline_notes_v1";
+      const titleEl = document.getElementById("title");
+      const bodyEl = document.getElementById("body");
+      const listEl = document.getElementById("list");
+      const statusEl = document.getElementById("status");
+
+      function updateNetworkBadge() {
+        const online = navigator.onLine;
+        statusEl.textContent = online ? "Online (Cache OK)" : "Mode Offline";
+      }
+
+      function readNotes() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function writeNotes(notes) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+      }
+
+      function escapeHtml(text) {
+        return text
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function render() {
+        const notes = readNotes();
+        if (!notes.length) {
+          listEl.innerHTML =
+            '<div class="empty">Belum ada catatan. Tulis satu di atas buat tes APK.</div>';
+          return;
+        }
+
+        listEl.innerHTML = notes
+          .map(
+            (n) => `
+          <article class="item">
+            <div class="item-top">
+              <div>
+                <h2 class="item-title">${escapeHtml(n.title || "Tanpa Judul")}</h2>
+                <p class="item-body">${escapeHtml(n.body)}</p>
+              </div>
+              <button class="btn-del" type="button" onclick="removeNote('${n.id}')">Hapus</button>
+            </div>
+          </article>
+        `,
+          )
+          .join("");
+      }
+
+      function removeNote(id) {
+        const next = readNotes().filter((n) => n.id !== id);
+        writeNotes(next);
+        render();
+      }
+
+      document.getElementById("saveBtn").addEventListener("click", () => {
+        const title = titleEl.value.trim();
+        const body = bodyEl.value.trim();
+        if (!title && !body) return;
+
+        const notes = readNotes();
+        notes.unshift({
+          id: String(Date.now()),
+          title,
+          body,
+        });
+
+        writeNotes(notes);
+        titleEl.value = "";
+        bodyEl.value = "";
+        render();
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        titleEl.value = "";
+        bodyEl.value = "";
+      });
+
+      window.addEventListener("online", updateNetworkBadge);
+      window.addEventListener("offline", updateNetworkBadge);
+
+      updateNetworkBadge();
+      render();
+    </script>
+  </body>
+</html>
